@@ -41,6 +41,19 @@ def characters(request, game_id):
 
 
 @require_POST
+def character_cut(request, game_id, face_id):
+    """검수 탭 "이 컷의 얼굴": 이 컷 구간에서 얼굴 빼기 · 되살리기 (31번, JSON 으로만)."""
+    try:
+        res = api.remove_face_cut(game_id, face_id, float(request.POST["start_sec"]), float(request.POST["end_sec"]),
+                                  request.POST.get("removed", "1") != "0")
+    except (KeyError, ValueError):
+        return JsonResponse({"error": "구간이 올바르지 않습니다"}, status=400)
+    except ApiError as e:
+        return JsonResponse({"error": e.message}, status=e.status or 502)
+    return JsonResponse(res)
+
+
+@require_POST
 def character_fix(request, game_id, face_id):
     """얼굴 하나의 배우를 맞아요(확정)·바꾸기(출연진에서 고르기). 검수 탭 스크립트(Accept: application/json)는 JSON 으로 받는다."""
     wants_json = "application/json" in request.headers.get("Accept", "")

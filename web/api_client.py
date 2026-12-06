@@ -253,3 +253,9 @@ def get_game_characters(game_id):
 def review_character(game_id, face_id, cast_id):
     """POST /games/{id}/characters/{face_id} {cast_id} — cast_id 없으면 지금 맞춘 배우로 확정. → {id, state, cast}"""
     return _http("POST", f"/games/{game_id}/characters/{face_id}", json={"cast_id": cast_id})
+
+
+def remove_face_cut(game_id, face_id, start_sec, end_sec, removed=True):
+    """POST /games/{id}/characters/{face_id}/cuts — 이 컷 구간에서 얼굴 빼기(removed false 면 되살리기). → {id, removed_cuts}"""
+    return _http("POST", f"/games/{game_id}/characters/{face_id}/cuts",
+                 json={"start_sec": start_sec, "end_sec": end_sec, "removed": removed})

@@ -535,6 +535,7 @@
   }
 
   // 이 컷의 얼굴: 컷 안에서 찍힌 얼굴 묶음마다 사진 · 지금 배우 · 상태, 수정 모드에서 배우 바꾸기·맞음 (24번, 묶음 전체)
+  // · 이 컷에서 빼기 (31번: 얼굴이 없는 컷에 잡힌 얼굴, 이 컷 구간만. 뺀 얼굴은 흐리게 두고 되살리기)
   const faces = data.faces || [];
   const castIds = data.cast_ids || {};
   const faceList = selEl("faces");
@@ -543,12 +544,38 @@
     const rows = faces.map((f) => ({ f, s: f.samples.find((x) => x.t >= c.start && x.t < c.end) })).filter((x) => x.s);
     if (!rows.length) { faceList.innerHTML = '<li class="dim small">이 컷에서 찾은 얼굴이 없습니다.</li>'; return; }
     faceList.innerHTML = rows.map(({ f, s }) => {
+      const gone = removedSpan(f, s.t);
       const opts = cast.map(([id, label]) => `<option value="${esc(castIds[id])}"${f.cast_id === castIds[id] ? " selected" : ""}>${esc(label)}</option>`).join("");
-      return `<li class="is-${esc(f.state)}" data-face="${esc(f.id)}">${s.thumb || f.thumb ? `<img src="${esc(s.thumb || f.thumb)}" alt="" loading="lazy">` : ""}`
+      const img = s.thumb || f.thumb ? `<img src="${esc(s.thumb || f.thumb)}" alt="" loading="lazy">` : "";
+      if (gone) {
+        return `<li class="is-removed" data-face="${esc(f.id)}">${img} <s>${esc(f.name || "모름")}</s> <span class="tag">이 컷에서 뺌</span>`
+          + ` <button type="button" class="ebtn edit-only" data-face-back="${esc(f.id)}" data-a="${gone[0]}" data-b="${gone[1]}">되살리기</button></li>`;
+      }
+      return `<li class="is-${esc(f.state)}" data-face="${esc(f.id)}">${img}`
         + ` <b>${esc(f.name || "모름")}</b> <span class="tag">${esc(f.state_label || f.state || "")}</span>`
         + `${f.state !== "fixed" ? ` <button type="button" class="ebtn edit-only" data-face-ok="${esc(f.id)}" title="이 배우가 맞음 (확정)">맞음</button>` : ""}`
+        + ` <button type="button" class="ebtn edit-only" data-face-drop="${esc(f.id)}" title="이 컷에는 이 사람이 없음 (이 컷에서만 뺌, 묶음은 그대로)">이 컷에서 빼기</button>`
         + ` <select class="edit-only" data-face-cast="${esc(f.id)}" aria-label="배우 바꾸기"><option value="">배우 바꾸기</option>${opts}</select></li>`;
     }).join("");
+  }
+
+  // 이 얼굴 사진 시각이 사람이 뺀 구간 안이면 그 구간 [시작, 끝]
+  function removedSpan(f, t) {
+    return (f.removed || []).find(([a, b]) => a <= t && t < b) || null;
+  }
+
+  async function dropFace(id, a, b, removed) {
+    const f = faces.find((x) => x.id === id);
+    if (!f) return;
+    try {
+      const res = await post(data.face_url.replace("/characters/0/", `/characters/${encodeURIComponent(id)}/cuts/`),
+        { start_sec: a, end_sec: b, removed: removed ? "1" : "0" });
+      f.removed = res.removed_cuts || [];
+      nowLabel.textContent = removed ? `얼굴 ${f.name || id} 를 이 컷에서 뺐습니다` : `얼굴 ${f.name || id} 를 이 컷에 되살렸습니다`;
+    } catch (err) {
+      nowLabel.textContent = `저장 실패: ${err.message}`;
+    }
+    if (sel >= 0) renderFaces(cuts[sel]);
   }
 
   async function saveFace(id, castId) {
@@ -572,8 +599,13 @@
       if (s && editing && s.value) saveFace(s.dataset.faceCast, s.value);
     });
     faceList.addEventListener("click", (e) => {
+      if (!editing) return;
       const b = e.target.closest("[data-face-ok]");
-      if (b && editing) saveFace(b.dataset.faceOk, null);
+      if (b) saveFace(b.dataset.faceOk, null);
+      const d = e.target.closest("[data-face-drop]");
+      if (d && sel >= 0) dropFace(d.dataset.faceDrop, cuts[sel].start, cuts[sel].end, true);
+      const r = e.target.closest("[data-face-back]");
+      if (r) dropFace(r.dataset.faceBack, Number(r.dataset.a), Number(r.dataset.b), false);
     });
   }
 

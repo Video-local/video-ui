@@ -6,7 +6,7 @@
 - skills: 스킬 평가
 """
 from .. import api_client as api  # 테스트가 web.views.api.<함수> 를 바꿔 끼운다
-from .characters import _characters_context, character_fix, characters
+from .characters import _characters_context, character_cut, character_fix, characters
 from .common import _error, _genre, _genre_defs, _run_stages, stage_label, stage_note
 from .cuts import _cut_source, _cuts_context, cut_add, cut_added_remove, cut_apply, cut_review
 from .lines import line_add, line_added, line_review
