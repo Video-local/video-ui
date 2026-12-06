@@ -179,14 +179,15 @@ def _voice_context(game_id, all_lines, game):
 
 def _review_faces(faces, names):
     """검수 탭 "이 컷의 얼굴" 재료: 얼굴 묶음마다 지금 배우·상태와 장면별 얼굴 사진 (23번 faces · samples).
-    배우는 묶음 단위로 고친다 (24번, 묶음 전체가 바뀜)."""
+    배우는 묶음 단위로 고친다 (24번, 묶음 전체가 바뀜). 얼굴이 없는 컷에 잡혔으면 그 컷에서만 뺀다 (31번)."""
     out = []
     for f in faces:
         c = f.get("cast") or {}
         out.append({"id": f["id"], "cast_id": c.get("id"), "name": names.get(c.get("char_id")) or c.get("role"),
                     "state": f.get("state"), "state_label": CHARACTER_STATES.get(f.get("state"), f.get("state")),
                     "thumb": f.get("thumb_url"),
-                    "samples": [{"t": s["t"], "thumb": s.get("thumb_url")} for s in f.get("samples") or [] if s.get("t") is not None]})
+                    "samples": [{"t": s["t"], "thumb": s.get("thumb_url")} for s in f.get("samples") or [] if s.get("t") is not None],
+                    "removed": f.get("removed_cuts") or []})  # 사람이 뺀 컷 구간 [[시작, 끝]] (31번)
     return out
 
 

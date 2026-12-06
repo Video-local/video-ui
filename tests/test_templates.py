@@ -185,7 +185,7 @@ class GenreTabsTest(SimpleTestCase):
         self.assertEqual(data["cast"][1], ["char-7", "스즈키 (김도현)"])
         self.assertEqual(data["lines"][0]["speaker"], "이가경")
         self.assertEqual(data["faces"], [{"id": "char-1", "cast_id": 3, "name": "이가경", "state": "check", "state_label": "확인 필요",
-                                          "thumb": "http://m/best.jpg", "samples": [{"t": 2.0, "thumb": "http://m/2.0.jpg"}]}])
+                                          "thumb": "http://m/best.jpg", "samples": [{"t": 2.0, "thumb": "http://m/2.0.jpg"}], "removed": []}])
         self.assertEqual(data["cast_ids"], {"char-1": 3, "char-7": 4})
         self.assertEqual(data["lines"][1]["language"], None)
         self.assertContains(r, 'id="cut-sel-faces"')
@@ -205,6 +205,16 @@ class GenreTabsTest(SimpleTestCase):
             r = self.client.post("/videos/2/characters/char-1/", {"cast_id": "4"}, HTTP_ACCEPT="application/json")
         rc.assert_called_once_with(2, "char-1", "4")
         self.assertEqual(r.json()["state"], "fixed")
+
+    def test_face_cut_json(self, _):
+        """검수 탭 "이 컷의 얼굴": 이 컷 구간에서 얼굴 빼기 · 되살리기 (31번), 구간이 틀리면 400."""
+        with mock.patch("web.views.api.remove_face_cut", return_value={"id": "char-1", "removed_cuts": [[10.0, 14.5]]}) as rc:
+            r = self.client.post("/videos/2/characters/char-1/cuts/", {"start_sec": "10", "end_sec": "14.5", "removed": "1"})
+            back = self.client.post("/videos/2/characters/char-1/cuts/", {"start_sec": "10", "end_sec": "14.5", "removed": "0"})
+            bad = self.client.post("/videos/2/characters/char-1/cuts/", {"start_sec": "a", "end_sec": "1"})
+        self.assertEqual(rc.call_args_list[0].args, (2, "char-1", 10.0, 14.5, True))
+        self.assertEqual(rc.call_args_list[1].args, (2, "char-1", 10.0, 14.5, False))
+        self.assertEqual((r.json()["removed_cuts"], back.status_code, bad.status_code), ([[10.0, 14.5]], 200, 400))
 
     def test_line_verdict_json(self, _):
         """검수 탭 스크립트: 대사 통과·불통을 JSON 으로 저장 (Accept: application/json), 오류도 JSON."""
