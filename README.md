@@ -1,48 +1,50 @@
 # video-ui
 
-LoL 중계와 드라마에서 볼 장면을 골라 숏폼을 만드는 프로젝트의 **화면 (Django 템플릿)**. 자체 DB 없이 video-api 를 HTTP 로 불러 보여 주고, 사람이 검수(대사·장면 전환)하고 숏폼을 만드는 곳이다.
+하이라이트 스튜디오의 **화면**입니다. 영상을 올리고, 추천 장면을 보고, 사람이 검수하고, 숏폼을 만듭니다. 자체 DB 없이 video-api만 호출합니다.
 
-**하지 않는 일**: 데이터 저장은 video-api, 분석·렌더는 video-analyzer. ui 는 api 만 부른다 (analyzer 는 영상 재생 주소로만 브라우저가 직접 닿는다).
+![Django](https://img.shields.io/badge/Django-092E20?style=flat&logo=django&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
+![Docker](https://img.shields.io/badge/Docker%20Compose-2496ED?style=flat&logo=docker&logoColor=white)
 
-## 세 레포
-| 레포 | 역할 | 포트 |
-|---|---|---|
-| [video-analyzer](https://github.com/Video-local/video-analyzer) | 분석 파이프라인 (영상 → 경기 데이터 → 숏폼 렌더), FastAPI | :8001 |
-| [video-api](https://github.com/Video-local/video-api) | 저장 · 검수 · 숏폼 요청, ui 에 데이터 제공 | :8002 |
-| **video-ui** (여기) | 화면 (Django 템플릿, DB 없음) | :8000 |
+<img src="docs/images/review.jpg" width="720" />
 
-## 기준 문서
-- 부르는 api 스펙: 구글 스펙 시트 `spec_sheet_lol` ([링크](https://docs.google.com/spreadsheets/d/1ktzJNw1eFwdPfRUiwNkzmhVgz8ZyxqiYMk721m9E6C8)). 스펙에 없는 호출이 필요하면 먼저 확인
-- 화면별 상세 동작·작업 규칙: [`CLAUDE.md`](CLAUDE.md)
+*검수 화면: 위 타임라인에서 컷을 고르면 그 구간만 재생하고, 컷과 대사를 통과·수정합니다.*
+
+- **기간**: 2026.11 ~ 진행 중 · 개인 프로젝트
+- **테스트**: 33개
+
+## 하이라이트 스튜디오
+
+| 레포 | 역할 |
+| --- | --- |
+| [video-analyzer](https://github.com/Video-local/video-analyzer) | 영상 분석, 장면 추천, 숏폼 렌더 (FastAPI) |
+| [video-api](https://github.com/Video-local/video-api) | 결과 저장, 사람 검수, 장면 검색, 숏폼 요청 (Django REST) |
+| **video-ui** (여기) | 화면: 영상 올리기, 추천 장면, 검수, 숏폼 만들기 (Django 템플릿) |
 
 ## 화면
-| 주소 | 내용 |
-|---|---|
-| `/` | 첫 화면 |
-| `/videos/` | 내 영상: 썸네일 카드, 분석 상태, 다음에 할 일 |
-| `/videos/new/` | 영상 올리기: 장르(LoL · 드라마)를 고르고 분석 시작 |
-| `/videos/<id>/` | 영상 상세: 작품·경기 정보, 분석 단계·다시 실행·중지. 탭 아래 |
-| `?tab=shorts` | 추천 장면: 목록과 원본 구간 재생 |
-| `?tab=make` | 숏폼 만들기: 장면 고르기, 세로 미리보기, 만든 숏폼. **장면 검색**(문장으로 찾아 고르기, 두 장르), LoL 은 조건으로, 드라마는 인물로도 고름 |
-| `?tab=characters` | 등장인물 (드라마): 얼굴과 배우 맞추기, 장면별 얼굴 |
-| `?tab=review` | 검수 (컷 + 대사): 컷을 고르면 그 구간만 재생하고 컷과 그 컷 대사만 통과·불통 · 문장 고치기 · 드라마 말한 사람. 디졸브는 컷을 나누지 않음. 드라마는 그 컷의 목소리 묶음마다 누구인지 고르기 · 위에 이름 붙은 비율 |
-| `?tab=json` | 분석 단계 결과 원본 |
-| `/skills/` | Claude Code 스킬(`esports-dev`) 선택 평가 (경기와 무관, 실행은 dev-workflow 실행기) |
 
-## 구조
-| 파일 | 내용 |
-|---|---|
-| `web/api_client.py` | api 호출은 여기에만 (함수마다 docstring 에 `GET /경로`) |
-| `web/views/` | 화면 뷰 (영상 · 숏폼 · 컷 · 스킬 …) |
-| `web/templates/web/` | 템플릿 (`game.html` 영상 상세, `_review.html` 검수 탭 …) |
-| `web/static/web/` | `app.css`, 컷 탭 재생·타임라인·단축키 `cuts.js` |
+| 화면 | 내용 |
+| --- | --- |
+| 내 영상 | 썸네일 카드, 분석 상태, 다음에 할 일 |
+| 영상 올리기 | 장르(LoL, 드라마)를 고르고 분석 시작 |
+| 추천 장면 | 추천 목록과 원본 구간 재생 |
+| 숏폼 만들기 | 장면 고르기, 세로 미리보기, 만든 숏폼. 문장으로 장면 찾기, LoL은 조건으로, 드라마는 인물로도 고름 |
+| 등장인물 | 드라마 얼굴과 배우 맞추기 |
+| 검수 | 컷과 그 컷의 대사를 함께 통과·불통·수정, 드라마는 말한 사람 고르기 |
 
-목업 JSON 을 두지 않는다. 자바스크립트는 최소로.
+## 핵심 구현
+
+- **검수 타임라인**: 영상 전체의 컷과 대사를 한 줄에 그리고, 고른 컷은 확대해서 대사 블록을 끌어 시간을 고침. 단축키로 컷 이동·판정
+- **api 호출은 한 파일에만**: `web/api_client.py`에 모으고 함수마다 부르는 경로(`GET /경로`)를 적어, 화면과 api 스펙을 맞춰 보기 쉽게 함
+- **목업 없음**: 목업 JSON을 두지 않고 항상 실제 api 응답으로 그림. 자바스크립트는 재생·타임라인처럼 꼭 필요한 곳에만
 
 ## 실행
-video-api 의 compose 에 `ui` 서비스로 들어 있다:
-```
+
+video-api의 compose에 `ui` 서비스로 들어 있습니다.
+
+```bash
 cd ../video-api && docker compose up --build      # → http://localhost:8000
 docker compose exec ui python manage.py test
 ```
-api 주소는 `API_URL` (기본 `http://api:8000`). 컷 탭에서 프레임을 뜨려면 analyzer 의 `VIDEO_ALLOW_ORIGIN`(기본 `http://localhost:8000`)이 이 화면 주소와 같아야 한다.
+
+화면별 상세 동작과 설정은 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)에 있습니다.
